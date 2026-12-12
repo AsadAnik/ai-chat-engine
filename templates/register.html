@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Register | AI Chat Engine{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 420px; margin: 40px auto;">
+    <h2>Create Account</h2>
+    <form id="register-form">
+        <label for="first_name">First Name</label>
+        <input type="text" id="first_name" required placeholder="Jane" />
+
+        <label for="last_name">Last Name (Optional)</label>
+        <input type="text" id="last_name" placeholder="Doe" />
+
+        <label for="email">Email</label>
+        <input type="email" id="email" required placeholder="you@example.com" />
+
+        <label for="password">Password</label>
+        <input type="password" id="password" required placeholder="••••••••" />
+
+        <button type="submit" style="width: 100%;">Register</button>
+    </form>
+    <div id="status"></div>
+    <p style="margin-top: 16px; font-size: 14px; color: #94a3b8;">
+        Already have an account? <a href="/login">Login here</a>
+    </p>
+</div>
+
+<script>
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const status = document.getElementById("status");
+        status.textContent = "";
+
+        const payload = {
+            first_name: document.getElementById("first_name").value.trim(),
+            last_name: document.getElementById("last_name").value.trim() || null,
+            email: document.getElementById("email").value.trim(),
+            password: document.getElementById("password").value
+        };
+
+        const res = await fetch("/api/v1/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            status.className = "success";
+            status.textContent = "Account created! Redirecting to login...";
+            setTimeout(() => { window.location.href = "/login"; }, 1000);
+        } else {
+            status.className = "error";
+            status.textContent = data.detail || "Registration failed";
+        }
+    });
+</script>
+{% endblock %}

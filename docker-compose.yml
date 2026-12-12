@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment: 
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_DB: my_chat_gemini_api_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+
+volumes:
+  pgdata:

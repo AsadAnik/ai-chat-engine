@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | AI Chat Engine{% endblock %}
+
+{% block content %}
+<div style="display: flex; gap: 20px; align-items: flex-start;">
+    <aside class="card" style="width: 200px; flex-shrink: 0; padding: 16px;">
+        <h3 style="margin-bottom: 16px; font-size: 16px;">AI Chat Engine</h3>
+        <nav style="display: flex; flex-direction: column; gap: 10px;">
+            <a href="/dashboard" style="padding: 8px 10px; border-radius: 6px; background: #334155; color: #fff; font-weight: 600;">Chat</a>
+            <a href="/settings" style="padding: 8px 10px; border-radius: 6px; color: #cbd5e1;">Settings</a>
+            <button class="btn-secondary" style="margin-top: 12px; width: 100%;" onclick="logout()">Logout</button>
+        </nav>
+    </aside>
+
+    <main style="flex: 1;">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h2 style="margin: 0;">Chat</h2>
+                <span id="active-model" style="font-size: 13px; color: #94a3b8;"></span>
+            </div>
+            <div id="chat-box" style="height: 340px; overflow-y: auto; background: #0f172a; padding: 12px; border-radius: 6px; border: 1px solid #334155; white-space: pre-wrap;"></div>
+            <textarea id="message" rows="3" placeholder="Ask anything..."></textarea>
+            <button onclick="sendMessage()">Send Message</button>
+        </div>
+    </main>
+</div>
+
+<script>
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+        window.location.href = "/login";
+    }
+
+    const settings = JSON.parse(localStorage.getItem("ai_settings") || "{}");
+    const activeModel = settings.model || "gemini/gemini-2.5-flash";
+    document.getElementById("active-model").textContent = settings.api_key
+        ? `Model: ${activeModel}`
+        : "No API key set — configure in Settings";
+
+    function logout() {
+        localStorage.removeItem("access_token");
+        window.location.href = "/login";
+    }
+
+    async function sendMessage() {
+        const box = document.getElementById("chat-box");
+        const messageInput = document.getElementById("message");
+        const message = messageInput.value.trim();
+        if (!message) return;
+
+        box.innerHTML += `<div style="color:#38bdf8; margin-bottom:8px;"><b>You:</b> ${message}</div>`;
+        messageInput.value = "";
+
+        const res = await fetch("/api/v1/ai-chat/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                message,
+                model: activeModel,
+                api_key: settings.api_key || null,
+                system_prompt: settings.system_prompt || "You are a helpful AI assistant.",
+                temperature: settings.temperature ?? 0.7
+            })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            box.innerHTML += `<div style="color:#a7f3d0; margin-bottom:12px;"><b>AI (${data.model}):</b> ${data.reply}</div>`;
+        } else {
+            box.innerHTML += `<div style="color:#f87171; margin-bottom:12px;"><b>Error:</b> ${data.detail || "AI endpoint not yet connected"}</div>`;
+        }
+        box.scrollTop = box.scrollHeight;
+    }
+</script>
+{% endblock %}

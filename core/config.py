@@ -1,0 +1,25 @@
+import os
+from pathlib import Path
+from typing import Optional
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+APP_ENV = os.getenv("APP_ENV", "dev").lower()
+
+ENV_FILE = BASE_DIR / f".env.{APP_ENV}"
+if ENV_FILE.exists():
+    load_dotenv(dotenv_path=ENV_FILE)
+else:
+    load_dotenv(dotenv_path=BASE_DIR / ".env")
+
+
+def _env(name: str, default: Optional[str] = None) -> Optional[str]:
+    value = os.getenv(name)
+    return value if value not in (None, "") else default
+
+
+DATABASE_URL = _env("DATABASE_URL")
+SECRET_KEY = _env("SECRET_KEY")
+JWT_ALGORITHM = _env("JWT_ALGORITHM", "HS256")
+ACCESS_TOKEN_EXPIRE_MINUTES = int(_env("ACCESS_TOKEN_EXPIRE_MINUTES", "60") or "60")
