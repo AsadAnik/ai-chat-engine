@@ -23,3 +23,7 @@ DATABASE_URL = _env("DATABASE_URL")
 SECRET_KEY = _env("SECRET_KEY")
 JWT_ALGORITHM = _env("JWT_ALGORITHM", "HS256")
 ACCESS_TOKEN_EXPIRE_MINUTES = int(_env("ACCESS_TOKEN_EXPIRE_MINUTES", "60") or "60")
+
+HOST = _env("HOST", "localhost")
+PORT = int(_env("PORT", "8080") or "8080")
+RELOAD = (_env("RELOAD", "true" if APP_ENV == "dev" else "false") or "false").lower() == "true"

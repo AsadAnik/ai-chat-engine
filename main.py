@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 import uvicorn
+from core.config import HOST, PORT, RELOAD
 from modules.user.user_controller import router as user_router
 from modules.prompt.prompt_controller import router as prompt_router
 
@@ -29,4 +30,4 @@ def settings_page(request: Request):
     return templates.TemplateResponse(request=request, name="settings.html")
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="localhost", port=8080, reload=True)
+    uvicorn.run("main:app", host=HOST, port=PORT, reload=RELOAD)
