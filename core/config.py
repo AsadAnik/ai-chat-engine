@@ -27,3 +27,8 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(_env("ACCESS_TOKEN_EXPIRE_MINUTES", "60") or "
 HOST = _env("HOST", "localhost")
 PORT = int(_env("PORT", "8080") or "8080")
 RELOAD = (_env("RELOAD", "true" if APP_ENV == "dev" else "false") or "false").lower() == "true"
+
+POLLINATIONS_API_KEY = _env("POLLINATIONS_API_KEY")
+
+POLLINATIONS_CHAT_API_URL = _env("POLLINATIONS_CHAT_API_URL")
+POLLINATIONS_API_KEY = _env("POLLINATIONS_API_KEY")

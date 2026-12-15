@@ -29,7 +29,6 @@ def upgrade():
         sa.PrimaryKeyConstraint('id')
     )
     op.create_index('ix_users_email', 'users', ['email'], unique=True)
- 
 
 def downgrade():
     op.drop_index('ix_users_email', table_name='users')

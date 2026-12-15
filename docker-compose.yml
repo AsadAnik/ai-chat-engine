@@ -4,7 +4,7 @@ services:
     environment: 
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: secretpassword
-      POSTGRES_DB: my_chat_gemini_api_db
+      POSTGRES_DB: ai_chat_engine_db
     ports:
       - "5432:5432"
     volumes:
