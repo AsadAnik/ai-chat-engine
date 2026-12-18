@@ -1,76 +1,90 @@
 {% extends "base.html" %}
-{% block title %}Settings | AI Chat Engine{% endblock %}
+{% block title %}Settings · AI Chat Engine{% endblock %}
 
 {% block content %}
-<div style="display: flex; gap: 20px; align-items: flex-start;">
-    <aside class="card" style="width: 200px; flex-shrink: 0; padding: 16px;">
-        <h3 style="margin-bottom: 16px; font-size: 16px;">AI Chat Engine</h3>
-        <nav style="display: flex; flex-direction: column; gap: 10px;">
-            <a href="/dashboard" style="padding: 8px 10px; border-radius: 6px; color: #cbd5e1;">Chat</a>
-            <a href="/settings" style="padding: 8px 10px; border-radius: 6px; background: #334155; color: #fff; font-weight: 600;">Settings</a>
-            <button class="btn-secondary" style="margin-top: 12px; width: 100%;" onclick="logout()">Logout</button>
-        </nav>
-    </aside>
+<main style="max-width:860px; width:100%; margin:2rem auto; padding:0 1.25rem; display:flex; flex-direction:column; gap:1.5rem;">
+  <section class="card">
+    <h1 style="font-size:1.35rem; font-weight:700; margin-bottom:0.35rem;">Settings</h1>
+    <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1.25rem;">Manage your saved prompts and session token.</p>
 
-    <main style="flex: 1;">
-        <div class="card">
-            <h2>AI Settings</h2>
-            <p style="font-size: 14px; color: #94a3b8; margin-top: 0;">
-                Configure your default AI provider, API key, and prompt behavior.
-            </p>
+    <div id="promptAlert" class="alert"></div>
 
-            <form id="settings-form">
-                <label for="model">Provider / Model</label>
-                <select id="model">
-                    <option value="gemini/gemini-2.5-flash">Google Gemini 2.5 Flash</option>
-                    <option value="gpt-4o-mini">OpenAI GPT-4o Mini</option>
-                    <option value="deepseek/deepseek-chat">DeepSeek Chat</option>
-                </select>
+    <form id="promptForm" style="display:grid; gap:0.75rem;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label" for="promptTitle">Prompt Title</label>
+        <input class="input" id="promptTitle" type="text" required placeholder="e.g. Code Reviewer" />
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label" for="promptContent">Prompt Content</label>
+        <textarea class="textarea" id="promptContent" rows="3" required placeholder="You are a senior software engineer..."></textarea>
+      </div>
+      <div>
+        <button class="btn btn-primary" type="submit">Save Prompt</button>
+      </div>
+    </form>
+  </section>
 
-                <label for="apiKey">API Key</label>
-                <input type="password" id="apiKey" placeholder="Paste your Gemini / OpenAI / DeepSeek API key" />
+  <section class="card">
+    <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem;">Saved Prompts</h2>
+    <div id="promptsList" style="display:flex; flex-direction:column; gap:0.75rem;"></div>
+  </section>
+</main>
+{% endblock %}
 
-                <label for="systemPrompt">System Prompt</label>
-                <input type="text" id="systemPrompt" value="You are a helpful AI assistant." />
-
-                <label for="temperature">Temperature (0.0 - 1.0)</label>
-                <input type="number" id="temperature" step="0.1" min="0" max="1" value="0.7" />
-
-                <button type="submit">Save Settings</button>
-            </form>
-            <div id="status"></div>
-        </div>
-    </main>
-</div>
-
+{% block scripts %}
 <script>
-    if (!localStorage.getItem("access_token")) {
-        window.location.href = "/login";
+  const token = getToken();
+  if (!token) {
+    window.location.href = "/login";
+  }
+
+  function authHeaders() {
+    return {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`,
+    };
+  }
+
+  async function loadPrompts() {
+    const res = await fetch("/api/v1/prompts/", { headers: authHeaders() });
+    if (res.status === 401) return logout();
+    const prompts = await res.json();
+    const list = document.getElementById("promptsList");
+    if (!prompts.length) {
+      list.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">No prompts saved yet.</p>';
+      return;
     }
+    list.innerHTML = prompts.map((p) => `
+      <div style="border:1px solid var(--border); border-radius:var(--radius-md); padding:0.9rem; display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;">
+        <div>
+          <div style="font-weight:600;">${p.title}</div>
+          <div style="color:var(--text-muted); font-size:0.88rem; margin-top:0.25rem;">${p.content}</div>
+        </div>
+        <button class="btn btn-danger" type="button" onclick="deletePrompt(${p.id})" style="padding:0.4rem 0.8rem; font-size:0.82rem;">Delete</button>
+      </div>
+    `).join("");
+  }
 
-    function logout() {
-        localStorage.removeItem("access_token");
-        window.location.href = "/login";
-    }
+  async function deletePrompt(id) {
+    await fetch(`/api/v1/prompts/${id}`, { method: "DELETE", headers: authHeaders() });
+    loadPrompts();
+  }
 
-    const saved = JSON.parse(localStorage.getItem("ai_settings") || "{}");
-    if (saved.model) document.getElementById("model").value = saved.model;
-    if (saved.api_key) document.getElementById("apiKey").value = saved.api_key;
-    if (saved.system_prompt) document.getElementById("systemPrompt").value = saved.system_prompt;
-    if (saved.temperature !== undefined) document.getElementById("temperature").value = saved.temperature;
-
-    document.getElementById("settings-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const settings = {
-            model: document.getElementById("model").value,
-            api_key: document.getElementById("apiKey").value.trim(),
-            system_prompt: document.getElementById("systemPrompt").value.trim(),
-            temperature: parseFloat(document.getElementById("temperature").value) || 0.7
-        };
-        localStorage.setItem("ai_settings", JSON.stringify(settings));
-        const status = document.getElementById("status");
-        status.className = "success";
-        status.textContent = "Settings saved!";
+  document.getElementById("promptForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = document.getElementById("promptTitle").value.trim();
+    const content = document.getElementById("promptContent").value.trim();
+    const res = await fetch("/api/v1/prompts/", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ title, content }),
     });
+    if (res.ok) {
+      document.getElementById("promptForm").reset();
+      loadPrompts();
+    }
+  });
+
+  loadPrompts();
 </script>
 {% endblock %}

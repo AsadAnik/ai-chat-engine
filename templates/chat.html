@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% block title %}Chat · AI Chat Engine{% endblock %}
+
+{% block head %}
+<style>
+  .chat-layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    height: calc(100vh - 57px);
+    overflow: hidden;
+  }
+
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+    overflow-y: auto;
+  }
+
+  .session-list {
+    margin-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .session-item {
+    padding: 0.6rem 0.8rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border: 1px solid transparent;
+  }
+
+  .session-item:hover {
+    background: var(--surface-subtle);
+  }
+
+  .session-item.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  .chat-main {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .chat-topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0.75rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    max-width: 860px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .msg {
+    max-width: 78%;
+    padding: 0.85rem 1.1rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.95rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .msg-user {
+    align-self: flex-end;
+    background: var(--primary);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg-assistant {
+    align-self: flex-start;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 2px 8px rgba(28, 43, 51, 0.04);
+  }
+
+  .chat-composer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 0.9rem 1.25rem;
+  }
+
+  .composer-inner {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    gap: 0.65rem;
+    align-items: center;
+  }
+
+  @media (max-width: 768px) {
+    .chat-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .sidebar {
+      display: none;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-layout">
+  <aside class="sidebar">
+    <button class="btn btn-primary" type="button" onclick="startNewChat()" style="width:100%;">+ New chat</button>
+    <div class="session-list" id="sessionList"></div>
+  </aside>
+
+  <section class="chat-main">
+    <div class="chat-topbar">
+      <div style="font-weight:600; font-size:0.95rem;" id="chatTitle">New Conversation</div>
+      <div style="display:flex; align-items:center; gap:0.5rem;">
+        <label for="modelSelect" style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Model</label>
+        <select id="modelSelect" class="select" style="width:auto; padding:0.4rem 0.75rem; font-size:0.88rem;"></select>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg msg-assistant">Hi! Pick a model above and ask me anything.</div>
+    </div>
+
+    <div class="chat-composer">
+      <form class="composer-inner" id="chatForm">
+        <input class="input" id="messageInput" type="text" placeholder="Message AI Chat Engine..." autocomplete="off"
+          required />
+        <button class="btn btn-primary" id="sendBtn" type="submit">Send</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const token = getToken();
+  if (!token) {
+    window.location.href = "/login";
+  }
+
+  let currentSessionId = null;
+
+  function authHeaders() {
+    return {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${token}`,
+    };
+  }
+
+  function appendMessage(role, content) {
+    const box = document.getElementById("chatMessages");
+    const div = document.createElement("div");
+    div.className = `msg ${role === "user" ? "msg-user" : "msg-assistant"}`;
+    div.textContent = content;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function startNewChat() {
+    currentSessionId = null;
+    document.getElementById("chatTitle").textContent = "New Conversation";
+    const box = document.getElementById("chatMessages");
+    box.innerHTML = '<div class="msg msg-assistant">Hi! Pick a model above and ask me anything.</div>';
+    document.querySelectorAll(".session-item").forEach((el) => el.classList.remove("active"));
+  }
+
+  async function loadModels() {
+    const res = await fetch("/api/v1/chat/models", { headers: authHeaders() });
+    if (res.status === 401) return logout();
+    const models = await res.json();
+    const select = document.getElementById("modelSelect");
+    select.innerHTML = models
+      .map((m) => `<option value="${m.id}">${m.name}</option>`)
+      .join("");
+  }
+
+  async function loadSessions() {
+    const res = await fetch("/api/v1/chat/sessions", { headers: authHeaders() });
+    if (res.status === 401) return logout();
+    const sessions = await res.json();
+    const list = document.getElementById("sessionList");
+    list.innerHTML = "";
+    sessions.forEach((s) => {
+      const item = document.createElement("div");
+      item.className = `session-item ${s.id === currentSessionId ? "active" : ""}`;
+      item.style.cssText = "display:flex; justify-content:space-between; align-items:center; gap:0.5rem;";
+
+      const titleSpan = document.createElement("span");
+      titleSpan.textContent = s.title || `Chat #${s.id}`;
+      titleSpan.style.cssText = "overflow:hidden; text-overflow:ellipsis; white-space:nowrap;";
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.textContent = "×";
+      delBtn.style.cssText = "border:none; background:transparent; color:var(--text-muted); cursor:pointer; font-size:1rem; padding:0 0.25rem;";
+      delBtn.onclick = async (e) => {
+        e.stopPropagation();
+        await fetch(`/api/v1/chat/sessions/${s.id}`, { method: "DELETE", headers: authHeaders() });
+        if (currentSessionId === s.id) startNewChat();
+        loadSessions();
+      };
+
+      item.appendChild(titleSpan);
+      item.appendChild(delBtn);
+      item.onclick = () => loadSessionDetail(s.id, item);
+      list.appendChild(item);
+    });
+  }
+
+  async function loadSessionDetail(sessionId, clickedEl) {
+    const res = await fetch(`/api/v1/chat/sessions/${sessionId}`, { headers: authHeaders() });
+    if (!res.ok) return;
+    const data = await res.json();
+    currentSessionId = data.id;
+    document.getElementById("chatTitle").textContent = data.title || `Chat #${data.id}`;
+    document.getElementById("modelSelect").value = data.model;
+
+    const box = document.getElementById("chatMessages");
+    box.innerHTML = "";
+    (data.messages || []).forEach((m) => {
+      if (m.role !== "system") appendMessage(m.role, m.content);
+    });
+
+    document.querySelectorAll(".session-item").forEach((el) => el.classList.remove("active"));
+    if (clickedEl) clickedEl.classList.add("active");
+  }
+
+  document.getElementById("chatForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const message = input.value.trim();
+    if (!message) return;
+
+    const model = document.getElementById("modelSelect").value;
+    appendMessage("user", message);
+    input.value = "";
+    sendBtn.disabled = true;
+    sendBtn.textContent = "...";
+
+    try {
+      const res = await fetch("/api/v1/chat/completions", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({ model, message, session_id: currentSessionId }),
+      });
+      const data = await res.json();
+      if (res.status === 401) return logout();
+      if (!res.ok) throw new Error(data.detail || "Request failed");
+
+      currentSessionId = data.session_id;
+      appendMessage("assistant", data.reply);
+      await loadSessions();
+    } catch (err) {
+      appendMessage("assistant", `Error: ${err.message}`);
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = "Send";
+      input.focus();
+    }
+  });
+
+  const delBtn = document.createElement("button");
+  delBtn.textContent = "×";
+  delBtn.style.cssText = "border:none; background:transparent; color:var(--text-muted); cursor:pointer; font-size:1rem;";
+
+  delBtn.onclick = async (e) => {
+    e.stopPropagation();
+    await fetch(`/api/v1/chat/sessions/${s.id}`, { method: "DELETE", headers: authHeaders() });
+    if (currentSessionId === s.id) startNewChat();
+    loadSessions();
+  };
+
+  loadModels();
+  loadSessions();
+</script>
+{% endblock %}

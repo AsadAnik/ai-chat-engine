@@ -1,58 +1,77 @@
 {% extends "base.html" %}
-{% block title %}Register | AI Chat Engine{% endblock %}
+{% block title %}Create Account · AI Chat Engine{% endblock %}
 
 {% block content %}
-<div class="card" style="max-width: 420px; margin: 40px auto;">
-    <h2>Create Account</h2>
-    <form id="register-form">
-        <label for="first_name">First Name</label>
-        <input type="text" id="first_name" required placeholder="Jane" />
+<main style="flex:1; display:flex; align-items:center; justify-content:center; padding:1.5rem;">
+  <div class="card" style="width:100%; max-width:420px;">
+    <h1 style="font-size:1.5rem; font-weight:700; margin-bottom:0.35rem;">Create your account</h1>
+    <p style="color:var(--text-muted); font-size:0.92rem; margin-bottom:1.5rem;">Get started with AI Chat Engine.</p>
 
-        <label for="last_name">Last Name (Optional)</label>
-        <input type="text" id="last_name" placeholder="Doe" />
+    <div id="errorBox" class="alert alert-error"></div>
+    <div id="successBox" class="alert alert-success"></div>
 
-        <label for="email">Email</label>
-        <input type="email" id="email" required placeholder="you@example.com" />
-
-        <label for="password">Password</label>
-        <input type="password" id="password" required placeholder="••••••••" />
-
-        <button type="submit" style="width: 100%;">Register</button>
+    <form id="registerForm">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+        <div class="form-group">
+          <label class="form-label" for="firstName">First name</label>
+          <input class="input" id="firstName" type="text" required placeholder="Asad" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="lastName">Last name</label>
+          <input class="input" id="lastName" type="text" placeholder="Hossain" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email">Email</label>
+        <input class="input" id="email" type="email" required placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="input" id="password" type="password" required minlength="6" placeholder="At least 6 characters" />
+      </div>
+      <button class="btn btn-primary" type="submit" style="width:100%; margin-top:0.5rem;">Create account</button>
     </form>
-    <div id="status"></div>
-    <p style="margin-top: 16px; font-size: 14px; color: #94a3b8;">
-        Already have an account? <a href="/login">Login here</a>
+
+    <p style="text-align:center; margin-top:1.25rem; font-size:0.88rem; color:var(--text-muted);">
+      Already have an account? <a href="/login">Log in</a>
     </p>
-</div>
+  </div>
+</main>
+{% endblock %}
 
+{% block scripts %}
 <script>
-    document.getElementById("register-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const status = document.getElementById("status");
-        status.textContent = "";
+  document.getElementById("registerForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errorBox = document.getElementById("errorBox");
+    const successBox = document.getElementById("successBox");
+    errorBox.style.display = "none";
+    successBox.style.display = "none";
 
-        const payload = {
-            first_name: document.getElementById("first_name").value.trim(),
-            last_name: document.getElementById("last_name").value.trim() || null,
-            email: document.getElementById("email").value.trim(),
-            password: document.getElementById("password").value
-        };
+    const payload = {
+      first_name: document.getElementById("firstName").value.trim(),
+      last_name: document.getElementById("lastName").value.trim() || null,
+      email: document.getElementById("email").value.trim(),
+      password: document.getElementById("password").value,
+    };
 
-        const res = await fetch("/api/v1/auth/register", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-
-        if (res.ok) {
-            status.className = "success";
-            status.textContent = "Account created! Redirecting to login...";
-            setTimeout(() => { window.location.href = "/login"; }, 1000);
-        } else {
-            status.className = "error";
-            status.textContent = data.detail || "Registration failed";
-        }
-    });
+    try {
+      const res = await fetch("/api/v1/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.detail || "Registration failed");
+      }
+      successBox.textContent = "Account created! Redirecting to login...";
+      successBox.style.display = "block";
+      setTimeout(() => { window.location.href = "/login"; }, 1000);
+    } catch (err) {
+      errorBox.textContent = err.message;
+      errorBox.style.display = "block";
+    }
+  });
 </script>
 {% endblock %}

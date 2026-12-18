@@ -6,7 +6,7 @@ from sqlalchemy import pool
 from alembic import context
 from core.config import DATABASE_URL
 from core.database import Base
-from modules.user.user_models import User
+from modules.auth.auth_models import User
 from modules.prompt.prompt_models import Prompt
 import modules.chat.chat_models
 
