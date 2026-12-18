@@ -1,6 +1,8 @@
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 import httpx
+from core.limiter import limiter
+from core.config import RATE_LIMIT_CHAT_COMPLETION
 
 from modules.chat.chat_schemas import (
     ChatCompletionRequest,
@@ -22,7 +24,8 @@ def get_available_models(service: ChatService = Depends(get_chat_service)):
 
 # region POST /completions
 @router.post("/completions", response_model=ChatCompletionResponse)
-async def create_chat_completion(payload: ChatCompletionRequest, service: ChatService = Depends(get_chat_service)):
+@limiter.limit(RATE_LIMIT_CHAT_COMPLETION)
+async def create_chat_completion(request: Request, payload: ChatCompletionRequest, service: ChatService = Depends(get_chat_service)):
     try:
         return await service.create_completion(payload=payload)
     except ValueError as exc:
