@@ -1,7 +1,7 @@
 """create chat tables
 
 Revision ID: 8d65f7e51240
-Revises: bcc1fbce4918
+Revises: 33358c5b8c12
 Create Date: 2026-12-15 22:00:08.023602
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = '8d65f7e51240'
-down_revision: Union[str, Sequence[str], None] = 'bcc1fbce4918'
+down_revision: Union[str, Sequence[str], None] = '33358c5b8c12'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

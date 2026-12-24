@@ -21,7 +21,8 @@ dev = { cmd = "APP_ENV=dev uv run python main.py" }
 migrate-up = { cmd = "APP_ENV=dev uv run alembic upgrade head" }
 migrate-down = { cmd = "APP_ENV=dev uv run alembic downgrade -1" }
 migrate-base = { cmd = "APP_ENV=dev uv run alembic downgrade base" }
-migrate-create = { cmd = "APP_ENV=dev uv run alembic revision --autogenerate -m 'description'" }
+migrate-create = { cmd = "APP_ENV=dev uv run alembic revision --autogenerate -m '<DESCRIPTION_TO_DESCRIBE_CHANGES>'" }
+migrate-downgrade = { cmd = "APP_ENV=dev uv run alembic downgrade <HASH_CODE_OF_PREVIOUS_MIGRATION>" }
 migrate-history = { cmd = "APP_ENV=dev uv run alembic history" }
 migrate-current = { cmd = "APP_ENV=dev uv run alembic current" }
 docker-up = { cmd = "docker compose up -d db" }

@@ -3,11 +3,17 @@
 
 {% block head %}
 <style>
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
   .chat-layout {
     flex: 1;
     display: grid;
     grid-template-columns: 280px 1fr;
     height: calc(100vh - 57px);
+    min-height: 0;
     overflow: hidden;
   }
 
@@ -17,11 +23,15 @@
     display: flex;
     flex-direction: column;
     padding: 1rem;
-    overflow-y: auto;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .session-list {
     margin-top: 1rem;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
@@ -54,6 +64,7 @@
     flex-direction: column;
     background: var(--bg);
     height: 100%;
+    min-height: 0;
     overflow: hidden;
   }
 
@@ -69,7 +80,10 @@
 
   .chat-messages {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     padding: 1.5rem;
     display: flex;
     flex-direction: column;
@@ -77,6 +91,10 @@
     max-width: 860px;
     width: 100%;
     margin: 0 auto;
+  }
+
+  .chat-messages::-webkit-scrollbar {
+    display: none;
   }
 
   .msg {
@@ -102,6 +120,64 @@
     border: 1px solid var(--border);
     border-bottom-left-radius: 4px;
     box-shadow: 0 2px 8px rgba(28, 43, 51, 0.04);
+    white-space: normal;
+  }
+
+  .msg-assistant h1,
+  .msg-assistant h2,
+  .msg-assistant h3 {
+    font-size: 1.02rem;
+    font-weight: 700;
+    margin: 0.75rem 0 0.35rem;
+  }
+
+  .msg-assistant h1:first-child,
+  .msg-assistant h2:first-child,
+  .msg-assistant h3:first-child {
+    margin-top: 0;
+  }
+
+  .msg-assistant p {
+    margin: 0.45rem 0;
+  }
+
+  .msg-assistant p:first-child {
+    margin-top: 0;
+  }
+
+  .msg-assistant p:last-child {
+    margin-bottom: 0;
+  }
+
+  .msg-assistant ul,
+  .msg-assistant ol {
+    margin: 0.4rem 0 0.4rem 1.25rem;
+  }
+
+  .msg-assistant li {
+    margin: 0.2rem 0;
+  }
+
+  .msg-assistant code {
+    background: var(--surface-subtle);
+    padding: 0.12rem 0.35rem;
+    border-radius: 5px;
+    font-size: 0.86em;
+  }
+
+  .msg-assistant pre {
+    background: #1c2b33;
+    color: #f5f7fa;
+    padding: 0.75rem 0.9rem;
+    border-radius: var(--radius-sm);
+    overflow-x: auto;
+    margin: 0.55rem 0;
+  }
+
+  .msg-assistant pre code {
+    background: transparent;
+    padding: 0;
+    color: inherit;
   }
 
   .chat-composer {
@@ -141,6 +217,10 @@
     <div class="chat-topbar">
       <div style="font-weight:600; font-size:0.95rem;" id="chatTitle">New Conversation</div>
       <div style="display:flex; align-items:center; gap:0.5rem;">
+        <label for="promptSelect" style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Persona</label>
+        <select id="promptSelect" class="select" style="width:auto; padding:0.4rem 0.75rem; font-size:0.88rem;">
+          <option value="">Default</option>
+        </select>
         <label for="modelSelect" style="font-size:0.85rem; color:var(--text-muted); font-weight:600;">Model</label>
         <select id="modelSelect" class="select" style="width:auto; padding:0.4rem 0.75rem; font-size:0.88rem;"></select>
       </div>
@@ -162,6 +242,8 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.7/dist/purify.min.js"></script>
 <script>
   const token = getToken();
   if (!token) {
@@ -181,7 +263,11 @@
     const box = document.getElementById("chatMessages");
     const div = document.createElement("div");
     div.className = `msg ${role === "user" ? "msg-user" : "msg-assistant"}`;
-    div.textContent = content;
+    if (role === "assistant" && typeof marked !== "undefined" && typeof DOMPurify !== "undefined") {
+      div.innerHTML = DOMPurify.sanitize(marked.parse(content));
+    } else {
+      div.textContent = content;
+    }
     box.appendChild(div);
     box.scrollTop = box.scrollHeight;
   }
@@ -201,6 +287,16 @@
     const select = document.getElementById("modelSelect");
     select.innerHTML = models
       .map((m) => `<option value="${m.id}">${m.name}</option>`)
+      .join("");
+  }
+
+  async function loadPrompts() {
+    const res = await fetch("/api/v1/prompts/", { headers: authHeaders() });
+    if (!res.ok) return;
+    const prompts = await res.json();
+    const select = document.getElementById("promptSelect");
+    select.innerHTML = '<option value="">Default</option>' + prompts
+      .map((p) => `<option value="${p.id}">${p.user_input}</option>`)
       .join("");
   }
 
@@ -263,23 +359,49 @@
     if (!message) return;
 
     const model = document.getElementById("modelSelect").value;
+    const promptVal = document.getElementById("promptSelect").value;
+    const promptId = !currentSessionId && promptVal ? Number(promptVal) : null;
     appendMessage("user", message);
     input.value = "";
     sendBtn.disabled = true;
     sendBtn.textContent = "...";
 
     try {
-      const res = await fetch("/api/v1/chat/completions", {
+      const res = await fetch("/api/v1/chat/completions/stream", {
         method: "POST",
         headers: authHeaders(),
-        body: JSON.stringify({ model, message, session_id: currentSessionId }),
+        body: JSON.stringify({ model, message, session_id: currentSessionId, prompt_id: promptId }),
       });
-      const data = await res.json();
       if (res.status === 401) return logout();
-      if (!res.ok) throw new Error(data.detail || "Request failed");
+      if (!res.ok) throw new Error("Stream failed");
 
-      currentSessionId = data.session_id;
-      appendMessage("assistant", data.reply);
+      const box = document.getElementById("chatMessages");
+      const bubble = document.createElement("div");
+      bubble.className = "msg msg-assistant";
+      box.appendChild(bubble);
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let fullText = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        for (const line of decoder.decode(value, { stream: true }).split("\n")) {
+          if (!line.startsWith("data: ")) continue;
+          const raw = line.slice(6).trim();
+          if (raw === "[DONE]") break;
+          const evt = JSON.parse(raw);
+          if (evt.session_id) currentSessionId = evt.session_id;
+          if (evt.token) {
+            fullText += evt.token;
+            bubble.innerHTML = typeof marked !== "undefined" && typeof DOMPurify !== "undefined"
+              ? DOMPurify.sanitize(marked.parse(fullText))
+              : fullText;
+            box.scrollTop = box.scrollHeight;
+          }
+        }
+      }
       await loadSessions();
     } catch (err) {
       appendMessage("assistant", `Error: ${err.message}`);
@@ -302,6 +424,7 @@
   };
 
   loadModels();
+  loadPrompts();
   loadSessions();
 </script>
 {% endblock %}

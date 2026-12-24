@@ -34,17 +34,23 @@ A modular, production-style **FastAPI + PostgreSQL + SQLAlchemy + Alembic** back
 
 ## Documentation & Case Studies (`docs/`)
 
-### Architecture & Setup
-- [Architecture Case Study: Why & How](docs/architecture.md)
+### 1. Architecture & Setup
 - [Project Structure Guide](docs/project-structure.md)
+- [Architecture Case Study: Why & How](docs/architecture.md)
+- [Taskipy Scripts Reference](docs/task-scripts.md)
 - [Docker & PostgreSQL Setup](docs/docker-postgres-setup.md)
 - [Database Migrations (Alembic) Guide](docs/database-migrations.md)
-- [Taskipy Scripts Reference](docs/task-scripts.md)
-- [Rate Limiting Guide (`slowapi`)](docs/rate-limiting.md)
 
-### AI & Feature Plans
-- [Multi-Model AI Chat Feature Plan](docs/ai-chat-plan.md)
+### 2. Features & Plans
+- [Auth Current User Fix Plan](docs/auth-current-user-fix-plan.md) `Done`
+- [UI Templates Plan](docs/ui-templates-plan.md) `Done`
+- [Multi-Model AI Chat Feature Plan](docs/ai-chat-plan.md) `Done`
+- [Prompts Integration Plan](docs/prompts-integration-plan.md) `Done`
+- [AI Engine Starter Plan](docs/ai-engine-starter-plan.md) `In Progress`
+- [API Key Management Plan](docs/api-key-plan.md) `To-do`
+- [RAG Document Processor Plan](docs/rag-pdf-plan.md) `To-do`
+
+### 3. Learning Concepts
+- [Rate Limiting Guide (`slowapi`)](docs/rate-limiting.md)
 - [Pollinations.ai Integration Guide & Architecture](docs/pollinations-integration.md)
-- [AI Engine Starter Plan](docs/ai-engine-starter-plan.md)
-- [API Key Management Plan](docs/api-key-plan.md)
-- [UI Templates Plan](docs/ui-templates-plan.md)
+- [SSE Streaming Guide (`Server-Sent Events`)](docs/sse-streaming.md)
